@@ -2,6 +2,7 @@ services:
   postgres:
     image: postgres:17
     container_name: quizarena-postgres
+    command: ["postgres", "-c", "max_connections=500"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -54,6 +55,13 @@ services:
     container_name: quizarena-webapi1
     env_file:
       - .env.docker
+    environment:
+      RateLimiting__JoinRoomPermitLimit: "5000"
+      RateLimiting__GlobalIpPermitLimit: "5000"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,6 +85,13 @@ services:
     container_name: quizarena-webapi2
     env_file:
       - .env.docker
+    environment:
+      RateLimiting__JoinRoomPermitLimit: "5000"
+      RateLimiting__GlobalIpPermitLimit: "5000"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     depends_on:
       postgres:
         condition: service_healthy
@@ -84,6 +99,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    ports:
+      - "5002:8080"    # прямий доступ для детермінованої перевірки backplane
     expose:
       - "8080"
 
@@ -95,6 +112,13 @@ services:
     container_name: quizarena-webapi3
     env_file:
       - .env.docker
+    environment:
+      RateLimiting__JoinRoomPermitLimit: "5000"
+      RateLimiting__GlobalIpPermitLimit: "5000"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     depends_on:
       postgres:
         condition: service_healthy
@@ -102,6 +126,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    ports:
+      - "5003:8080"    # прямий доступ для детермінованої перевірки backplane
     expose:
       - "8080"
 
