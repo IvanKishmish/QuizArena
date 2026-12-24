@@ -36,15 +36,15 @@ function QuizList() {
 
     if (failed) return (
         <>
-            <p role="alert">Не удалось загрузить квизы.</p>
+            <p role="alert">Could not load your quizzes.</p>
             <button onClick={() => {
                 setFailed(false);
                 setAttempt(value => value + 1);
-            }}>Повторить</button>
+            }}>Try again</button>
         </>
     );
-    if (!quizSets) return <p role="status">Загружаем квизы…</p>;
-    if (!quizSets.length) return <p className="empty">У вас пока нет квизов.</p>;
+    if (!quizSets) return <p role="status">Loading quizzes…</p>;
+    if (!quizSets.length) return <p className="empty">You don't have any quizzes yet.</p>;
 
     return quizSets.map(quiz => (
         <article key={quiz.id}>
@@ -58,8 +58,8 @@ export default function MyQuizSetsPage() {
     return (
         <main>
             <div className="library-heading">
-                <h1>Мои квизы</h1>
-                <Link className="primary" to="/create-quiz">Создать квиз</Link>
+                <h1>My quizzes</h1>
+                <Link className="primary" to="/create-quiz">Create quiz</Link>
             </div>
             <QuizList />
         </main>

@@ -32,19 +32,19 @@ function CreateQuizPage() {
                 body: JSON.stringify({ title, description }),
             });
             if (response.ok) navigate("/my-quizzes");
-            else setError("Не удалось создать квиз. Проверьте название и описание.");
+            else setError("Could not create the quiz. Check the title and description.");
         } catch {
-            setError("Нет ответа от сервера. Попробуйте снова.");
+            setError("No response from the server. Try again.");
         } finally {
             setBusy(false);
         }
     }
     return (
         <main>
-            <h1>Создать квиз</h1>
+            <h1>Create quiz</h1>
 
             <form onSubmit={handleSubmit}>
-                <label htmlFor="title">Название:</label><br />
+                <label htmlFor="title">Title:</label><br />
                 <input
                     id="title"
                     type="text"
@@ -54,7 +54,7 @@ function CreateQuizPage() {
 
                 <br /><br />
 
-                <label htmlFor="description">Описание:</label><br />
+                <label htmlFor="description">Description:</label><br />
                 <textarea
                     id="description"
                     value={description}
@@ -65,7 +65,7 @@ function CreateQuizPage() {
 
                 {error && <p role="alert">{error}</p>}
                 <button disabled={busy} type="submit">
-                    Создать квиз
+                    Create quiz
                 </button>
             </form>
         </main>

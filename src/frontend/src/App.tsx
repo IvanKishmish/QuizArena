@@ -30,10 +30,10 @@ function HostLayout() {
             <header>
                 <Link className="brand" to="/my-quizzes">QuizArena</Link>
                 <button className="secondary" disabled={busy} onClick={logout}>
-                    {busy ? "Выходим…" : "Выйти"}
+                    {busy ? "Signing out…" : "Sign out"}
                 </button>
             </header>
-            {failed && <p role="alert">Не удалось выйти. Проверьте соединение и повторите выход.</p>}
+            {failed && <p role="alert">Could not sign out. Check your connection and try again.</p>}
             <Outlet />
         </>
     );
@@ -42,14 +42,14 @@ function HostLayout() {
 function App() {
     const auth = useAuth();
     if (auth.status === "loading") {
-        return <main role="status">Проверяем вход…</main>;
+        return <main role="status">Checking your session…</main>;
     }
     if (auth.status === "unavailable") {
         return (
             <main>
-                <h1>Не удалось проверить вход</h1>
-                <p>Проверьте соединение. Если было много попыток, подождите минуту.</p>
-                <button onClick={auth.retry}>Повторить</button>
+                <h1>Could not verify your session</h1>
+                <p>Check your connection. If you've tried several times, wait a minute before trying again.</p>
+                <button onClick={auth.retry}>Try again</button>
             </main>
         );
     }

@@ -3,8 +3,8 @@ import AuthForm from "../components/AuthForm";
 
 export default function LoginPage() {
     return (
-        <AuthForm title="Вход в QuizArena" submitLabel="Войти">
-            Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
+        <AuthForm title="Sign in to QuizArena" submitLabel="Sign in">
+            Don't have an account? <Link to="/register">Sign up</Link>
         </AuthForm>
     );
 }
