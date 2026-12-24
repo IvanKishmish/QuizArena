@@ -1,4 +1,4 @@
-export const API_URL = "http://localhost:5000";
+import { apiRequest } from "./client.ts";
 
 export type Credentials = {
     email: string;
@@ -16,9 +16,8 @@ async function readToken(response: Response): Promise<string> {
 
 export async function authenticate(credentials: Credentials) {
     const action = credentials.nickName === undefined ? "login" : "register";
-    const response = await fetch(API_URL + "/api/Auth/" + action, {
+    const response = await apiRequest("/api/Auth/" + action, {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(credentials),
     });
@@ -29,9 +28,8 @@ export async function authenticate(credentials: Credentials) {
 }
 
 async function performRefresh() {
-    const response = await fetch(API_URL + "/api/Auth/refresh", {
+    const response = await apiRequest("/api/Auth/refresh", {
         method: "POST",
-        credentials: "include",
     });
     if (response.status === 401 || response.status === 403) return null;
     if (!response.ok) throw new Error("Session check failed: " + response.status);

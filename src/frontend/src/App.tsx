@@ -1,39 +1,74 @@
-import { Routes, Route } from 'react-router'
-import { useEffect, useState } from "react";
-import LoginPage from './pages/LoginPage'
-import RegistrationPage from './pages/RegistrationPage'
-import CreateQuizPage from './pages/CreateQuizPage';
-import MyQuizSetsPage from './pages/MyQuizSetsPage';
-import QuizDetailsPage from './pages/QuizDetailsPage';
-import NotFoundPage from './pages/NotFoundPage';
-import { refreshAccessToken } from "./api/auth";
+import { useState } from "react";
+import { Link, Navigate, Outlet, Route, Routes } from "react-router";
+import { useAuth, useSession } from "./context/AuthContext";
+import LoginPage from "./pages/LoginPage";
+import RegistrationPage from "./pages/RegistrationPage";
+import CreateQuizPage from "./pages/CreateQuizPage";
+import MyQuizSetsPage from "./pages/MyQuizSetsPage";
+import QuizDetailsPage from "./pages/QuizDetailsPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
+function HostLayout() {
+    const session = useSession();
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
 
-function App() {
-  const [accessToken, setAccessToken] = useState("");
-
-  useEffect(() => {
-    async function restoreSession() {
-      const token = await refreshAccessToken();
-
-      if (token) {
-        setAccessToken(token);
-      }
+    async function logout() {
+        setBusy(true);
+        setFailed(false);
+        try {
+            await session.logout();
+        } catch {
+            setFailed(true);
+        } finally {
+            setBusy(false);
+        }
     }
 
-    restoreSession();
-  }, []);
-  return(
-    <Routes>
-      <Route path="/login" element={<LoginPage accessToken={accessToken} setAccessToken={setAccessToken} />} />
-      <Route path="/register" element={<RegistrationPage setAccessToken={setAccessToken} />} />
-      <Route path="/create-quiz" element={<CreateQuizPage accessToken={accessToken} />} />
-      <Route path="/my-quizzes" element={<MyQuizSetsPage accessToken={accessToken} setAccessToken={setAccessToken}/>}/>
-      <Route path="/quiz/:id" element={<QuizDetailsPage accessToken={accessToken} />}/>
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  )
-
+    return (
+        <>
+            <header>
+                <Link className="brand" to="/my-quizzes">QuizArena</Link>
+                <button className="secondary" disabled={busy} onClick={logout}>
+                    {busy ? "Выходим…" : "Выйти"}
+                </button>
+            </header>
+            {failed && <p role="alert">Не удалось выйти. Проверьте соединение и повторите выход.</p>}
+            <Outlet />
+        </>
+    );
 }
 
-export default App
+function App() {
+    const auth = useAuth();
+    if (auth.status === "loading") {
+        return <main role="status">Проверяем вход…</main>;
+    }
+    if (auth.status === "unavailable") {
+        return (
+            <main>
+                <h1>Не удалось проверить вход</h1>
+                <p>Проверьте соединение. Если было много попыток, подождите минуту.</p>
+                <button onClick={auth.retry}>Повторить</button>
+            </main>
+        );
+    }
+
+    const signedIn = auth.status === "authenticated";
+    const home = <Navigate replace to={signedIn ? "/my-quizzes" : "/login"} />;
+    return (
+        <Routes>
+            <Route path="/" element={home} />
+            <Route path="/login" element={signedIn ? home : <LoginPage />} />
+            <Route path="/register" element={signedIn ? home : <RegistrationPage />} />
+            <Route element={signedIn ? <HostLayout /> : home}>
+                <Route path="/my-quizzes" element={<MyQuizSetsPage />} />
+                <Route path="/create-quiz" element={<CreateQuizPage />} />
+                <Route path="/quiz/:id" element={<QuizDetailsPage />} />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+    );
+}
+
+export default App;

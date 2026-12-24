@@ -1,4 +1,5 @@
-import { API_URL, refreshAccessToken } from "./auth.ts";
+import { apiRequest } from "./client.ts";
+import { refreshAccessToken } from "./auth.ts";
 
 export type Session = ReturnType<typeof createSession>;
 
@@ -25,7 +26,7 @@ export function createSession(accessToken: string, onEnd: () => void) {
         const headers = new Headers(options.headers);
         function send(token: string) {
             headers.set("Authorization", "Bearer " + token);
-            return fetch(API_URL + path, { ...options, headers, credentials: "include" });
+            return apiRequest(path, { ...options, headers });
         }
 
         const sent = current;

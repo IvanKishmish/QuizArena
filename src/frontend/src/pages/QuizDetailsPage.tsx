@@ -4,9 +4,7 @@ import { type ChangeEvent, type FormEvent } from "react";
 import type { Question } from "../types/question";
 import QuestionCard from "../components/QuestionCard";
 
-type QuizDetailsPageProps = {
-    accessToken: string;
-};
+import { useSession } from "../context/AuthContext";
 
 type QuizSet = {
     id: string;
@@ -14,7 +12,17 @@ type QuizSet = {
     description: string;
 };
 
-function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
+function QuizDetailsPage() {
+    const session = useSession();
+    const [error, setError] = useState("");
+
+    const request = useCallback(async (path: string, options?: RequestInit) => {
+        try {
+            return await session.request(path, options);
+        } catch {
+            return null;
+        }
+    }, [session]);
     const { id } = useParams();
     const [quiz, setQuiz] = useState<QuizSet | null>(null);
     const [title, setTitle] = useState("");
@@ -96,8 +104,6 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 3
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         } else if(questionType === 1){
             options = [
                 {
@@ -121,8 +127,6 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 3
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         } else if(questionType === 2){
             options = [
                 {
@@ -136,8 +140,6 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 1
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         } else if (questionType === 3) {
             options = [
                 {
@@ -161,19 +163,15 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 3
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         }
 
         
-        const response = await fetch(`http://localhost:5000/api/quizsets/${id}/questions`,
+        const response = await request(`/api/quizsets/${id}/questions`,
             {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: "Bearer " + accessToken
                 },
-                credentials: "include",
                 body: JSON.stringify({
                     text: questionText,
                     questionType,
@@ -184,12 +182,11 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             }
         );
         
-        if (!response.ok) {
-            console.log("Не удалось создать вопрос:", response.status);
+        if (!response?.ok) {
+            setError("Не удалось создать вопрос. Попробуйте снова.");
             return;
         }
 
-        console.log("Вопрос создан");
         
         await loadQuestions();
 
@@ -219,15 +216,13 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             return;
         }
 
-        const response = await fetch(
-            `http://localhost:5000/api/QuizSets/${id}`,
+        const response = await request(
+            `/api/QuizSets/${id}`,
             {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: "Bearer " + accessToken
                 },
-                credentials: "include",
                 body: JSON.stringify({
                     title,
                     description
@@ -235,12 +230,11 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             }
         );
 
-        if (!response.ok) {
-            console.log("Не удалось обновить квиз:", response.status);
+        if (!response?.ok) {
+            setError("Не удалось обновить квиз. Попробуйте снова.");
             return;
         }
 
-        console.log("Квиз обновлён");
     }
 
     async function handleDelete() {
@@ -248,17 +242,13 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             return;
         }
 
-        const response = await fetch(`http://localhost:5000/api/QuizSets/${id}`,
+        const response = await request(`/api/QuizSets/${id}`,
             {
                 method: "DELETE",
-                headers: {
-                    Authorization: "Bearer " + accessToken
-                },
-                credentials: "include"
             }
         );
-        if (!response.ok) {
-            console.log("Не удалось удалить квиз: ", response.status);
+        if (!response?.ok) {
+            setError("Не удалось удалить квиз. Попробуйте снова.");
             return;
         }
 
@@ -269,19 +259,15 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             return;
         }
 
-        const response = await fetch(
-            `http://localhost:5000/api/quizsets/${id}/questions/${questionId}`,
+        const response = await request(
+            `/api/quizsets/${id}/questions/${questionId}`,
             {
                 method: "DELETE",
-                headers: {
-                    Authorization: "Bearer " + accessToken
-                },
-                credentials: "include"
             }
         );
 
-        if (!response.ok) {
-            console.log("Не удалось удалить вопрос:", response.status);
+        if (!response?.ok) {
+            setError("Не удалось удалить вопрос. Попробуйте снова.");
             return;
         }
 
@@ -289,30 +275,25 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
     }
 
     const loadQuestions = useCallback(async () => {
-        if (!id || !accessToken) {
+        if (!id) {
             return;
         }
 
-        const response = await fetch(
-            `http://localhost:5000/api/quizsets/${id}/questions`,
+        const response = await request(
+            `/api/quizsets/${id}/questions`,
             {
                 method: "GET",
-                headers: {
-                    Authorization: "Bearer " + accessToken
-                },
-                credentials: "include"
             }
         );
 
-        if (!response.ok) {
-            console.log("Не удалось получить вопросы:", response.status);
+        if (!response?.ok) {
+            setError("Не удалось получить вопросы. Попробуйте снова.");
             return;
         }
 
         const data = await response.json();
-        console.log(data);
         setQuestions(data);
-    }, [id, accessToken]);
+    }, [id, request]);
 
     function openQuestion(){
 
@@ -339,23 +320,19 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
     useEffect(() => {
         async function loadQuiz() {
-            if (!id || !accessToken) {
+            if (!id) {
                 return;
             }
 
-            const response = await fetch(
-                `http://localhost:5000/api/QuizSets/${id}`,
+            const response = await request(
+                `/api/QuizSets/${id}`,
                 {
                     method: "GET",
-                    headers: {
-                        Authorization: "Bearer " + accessToken
-                    },
-                    credentials: "include"
                 }
             );
 
-            if (!response.ok) {
-                console.log("Не удалось получить квиз:", response.status);
+            if (!response?.ok) {
+                setError("Не удалось получить квиз. Попробуйте снова.");
                 return;
             }
 
@@ -367,11 +344,12 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
         loadQuiz();
         loadQuestions();
-    }, [id, accessToken, loadQuestions]);
+    }, [id, request, loadQuestions]);
 
     return (
         <main>
             <h1>Квиз</h1>
+            {error && <p role="alert">{error} <button type="button" onClick={() => setError("")}>Закрыть</button></p>}
             <p>ID квиза: {id}</p>
             {quiz && (
                 <>
