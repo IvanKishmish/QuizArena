@@ -58,3 +58,5 @@ desktop.ini
 *.csv
 
 BenchmarkDotNet.Artifacts/
+
+/ROADMAP.md
