@@ -2,7 +2,7 @@ function NotFound() {
     return (
         <main>
             <h1>QuizArena</h1>
-            <p>404 Not Found Page</p>
+            <p>404 — Page not found</p>
         </main>
     )
 }

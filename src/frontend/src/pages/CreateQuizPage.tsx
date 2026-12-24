@@ -1,13 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 
-type CreateQuizPageProps = {
-    accessToken: string;
-};
+import { useSession } from "../context/AuthContext";
 
-
-
-function CreateQuizPage({ accessToken }: CreateQuizPageProps) {
+function CreateQuizPage() {
+    const session = useSession();
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
     const navigate = useNavigate();
 
     const [title, setTitle] = useState("");
@@ -23,35 +22,29 @@ function CreateQuizPage({ accessToken }: CreateQuizPageProps) {
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const response = await fetch("http://localhost:5000/api/QuizSets", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: "Bearer " + accessToken
-            },
-            credentials: "include",
-            body: JSON.stringify({
-                title,
-                description
-            })
-        });
-        if (!response.ok) {
-            console.log("Не удалось создать квиз:", response.status);
-            return;
+        if (busy) return;
+        setBusy(true);
+        setError("");
+        try {
+            const response = await session.request("/api/QuizSets", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, description }),
+            });
+            if (response.ok) navigate("/my-quizzes");
+            else setError("Could not create the quiz. Check the title and description.");
+        } catch {
+            setError("No response from the server. Try again.");
+        } finally {
+            setBusy(false);
         }
-
-        const data = await response.json();
-
-        console.log("Квиз создан:", data);
-
-        navigate("/my-quizzes");
     }
     return (
         <main>
-            <h1>Создать квиз</h1>
+            <h1>Create quiz</h1>
 
             <form onSubmit={handleSubmit}>
-                <label htmlFor="title">Название:</label><br />
+                <label htmlFor="title">Title:</label><br />
                 <input
                     id="title"
                     type="text"
@@ -61,7 +54,7 @@ function CreateQuizPage({ accessToken }: CreateQuizPageProps) {
 
                 <br /><br />
 
-                <label htmlFor="description">Описание:</label><br />
+                <label htmlFor="description">Description:</label><br />
                 <textarea
                     id="description"
                     value={description}
@@ -70,8 +63,9 @@ function CreateQuizPage({ accessToken }: CreateQuizPageProps) {
 
                 <br /><br />
 
-                <button type="submit">
-                    Создать квиз
+                {error && <p role="alert">{error}</p>}
+                <button disabled={busy} type="submit">
+                    Create quiz
                 </button>
             </form>
         </main>

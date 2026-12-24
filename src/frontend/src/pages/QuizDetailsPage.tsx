@@ -4,9 +4,7 @@ import { type ChangeEvent, type FormEvent } from "react";
 import type { Question } from "../types/question";
 import QuestionCard from "../components/QuestionCard";
 
-type QuizDetailsPageProps = {
-    accessToken: string;
-};
+import { useSession } from "../context/AuthContext";
 
 type QuizSet = {
     id: string;
@@ -14,7 +12,17 @@ type QuizSet = {
     description: string;
 };
 
-function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
+function QuizDetailsPage() {
+    const session = useSession();
+    const [error, setError] = useState("");
+
+    const request = useCallback(async (path: string, options?: RequestInit) => {
+        try {
+            return await session.request(path, options);
+        } catch {
+            return null;
+        }
+    }, [session]);
     const { id } = useParams();
     const [quiz, setQuiz] = useState<QuizSet | null>(null);
     const [title, setTitle] = useState("");
@@ -96,8 +104,6 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 3
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         } else if(questionType === 1){
             options = [
                 {
@@ -121,8 +127,6 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 3
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         } else if(questionType === 2){
             options = [
                 {
@@ -136,8 +140,6 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 1
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         } else if (questionType === 3) {
             options = [
                 {
@@ -161,19 +163,15 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                     orderIndex: 3
                 }
             ];
-            console.log("questionType:", questionType);
-            console.log("options:", options);
         }
 
         
-        const response = await fetch(`http://localhost:5000/api/quizsets/${id}/questions`,
+        const response = await request(`/api/quizsets/${id}/questions`,
             {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: "Bearer " + accessToken
                 },
-                credentials: "include",
                 body: JSON.stringify({
                     text: questionText,
                     questionType,
@@ -184,12 +182,11 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             }
         );
         
-        if (!response.ok) {
-            console.log("Не удалось создать вопрос:", response.status);
+        if (!response?.ok) {
+            setError("Could not add the question. Try again.");
             return;
         }
 
-        console.log("Вопрос создан");
         
         await loadQuestions();
 
@@ -219,15 +216,13 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             return;
         }
 
-        const response = await fetch(
-            `http://localhost:5000/api/QuizSets/${id}`,
+        const response = await request(
+            `/api/QuizSets/${id}`,
             {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: "Bearer " + accessToken
                 },
-                credentials: "include",
                 body: JSON.stringify({
                     title,
                     description
@@ -235,12 +230,11 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             }
         );
 
-        if (!response.ok) {
-            console.log("Не удалось обновить квиз:", response.status);
+        if (!response?.ok) {
+            setError("Could not update the quiz. Try again.");
             return;
         }
 
-        console.log("Квиз обновлён");
     }
 
     async function handleDelete() {
@@ -248,17 +242,13 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             return;
         }
 
-        const response = await fetch(`http://localhost:5000/api/QuizSets/${id}`,
+        const response = await request(`/api/QuizSets/${id}`,
             {
                 method: "DELETE",
-                headers: {
-                    Authorization: "Bearer " + accessToken
-                },
-                credentials: "include"
             }
         );
-        if (!response.ok) {
-            console.log("Не удалось удалить квиз: ", response.status);
+        if (!response?.ok) {
+            setError("Could not delete the quiz. Try again.");
             return;
         }
 
@@ -269,19 +259,15 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
             return;
         }
 
-        const response = await fetch(
-            `http://localhost:5000/api/quizsets/${id}/questions/${questionId}`,
+        const response = await request(
+            `/api/quizsets/${id}/questions/${questionId}`,
             {
                 method: "DELETE",
-                headers: {
-                    Authorization: "Bearer " + accessToken
-                },
-                credentials: "include"
             }
         );
 
-        if (!response.ok) {
-            console.log("Не удалось удалить вопрос:", response.status);
+        if (!response?.ok) {
+            setError("Could not delete the question. Try again.");
             return;
         }
 
@@ -289,30 +275,25 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
     }
 
     const loadQuestions = useCallback(async () => {
-        if (!id || !accessToken) {
+        if (!id) {
             return;
         }
 
-        const response = await fetch(
-            `http://localhost:5000/api/quizsets/${id}/questions`,
+        const response = await request(
+            `/api/quizsets/${id}/questions`,
             {
                 method: "GET",
-                headers: {
-                    Authorization: "Bearer " + accessToken
-                },
-                credentials: "include"
             }
         );
 
-        if (!response.ok) {
-            console.log("Не удалось получить вопросы:", response.status);
+        if (!response?.ok) {
+            setError("Could not load the questions. Try again.");
             return;
         }
 
         const data = await response.json();
-        console.log(data);
         setQuestions(data);
-    }, [id, accessToken]);
+    }, [id, request]);
 
     function openQuestion(){
 
@@ -339,23 +320,19 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
     useEffect(() => {
         async function loadQuiz() {
-            if (!id || !accessToken) {
+            if (!id) {
                 return;
             }
 
-            const response = await fetch(
-                `http://localhost:5000/api/QuizSets/${id}`,
+            const response = await request(
+                `/api/QuizSets/${id}`,
                 {
                     method: "GET",
-                    headers: {
-                        Authorization: "Bearer " + accessToken
-                    },
-                    credentials: "include"
                 }
             );
 
-            if (!response.ok) {
-                console.log("Не удалось получить квиз:", response.status);
+            if (!response?.ok) {
+                setError("Could not load the quiz. Try again.");
                 return;
             }
 
@@ -367,12 +344,13 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
         loadQuiz();
         loadQuestions();
-    }, [id, accessToken, loadQuestions]);
+    }, [id, request, loadQuestions]);
 
     return (
         <main>
-            <h1>Квиз</h1>
-            <p>ID квиза: {id}</p>
+            <h1>Quiz</h1>
+            {error && <p role="alert">{error} <button type="button" onClick={() => setError("")}>Dismiss</button></p>}
+            <p>Quiz ID: {id}</p>
             {quiz && (
                 <>
                     <h2>{quiz.title}</h2>
@@ -380,7 +358,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                 </>
             )}
             <form onSubmit={handleUpdate}>
-                <label htmlFor="title">Название:</label><br />
+                <label htmlFor="title">Title:</label><br />
 
                 <input
                     id="title"
@@ -391,7 +369,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                 <br /><br />
 
-                <label htmlFor="description">Описание:</label><br />
+                <label htmlFor="description">Description:</label><br />
 
                 <textarea
                     id="description"
@@ -402,23 +380,23 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                 <br /><br />
 
                 <button type="submit">
-                    Сохранить изменения
+                    Save changes
                 </button>
             </form>
             <button type="button" onClick={handleDelete}>
-                Удалить квиз
+                Delete quiz
             </button>
 
-            <h2>Вопросы</h2>
-            <button onClick={openQuestion}>Добавить новый вопрос</button>
+            <h2>Questions</h2>
+            <button onClick={openQuestion}>New question</button>
             <br />
             
             {dataForm && (
                     <form onSubmit={handleCreateQuestion}>
                     { showHint && (
-                        <p>Подсказка: выбери один правильный вариант ответа</p>
+                        <p>Select one correct answer.</p>
                     )}
-                    <button type="button" onClick={showHintText}>{ showHint ? "Закрыть подсказку" : "Открыть подсказку"}</button><br />
+                    <button type="button" onClick={showHintText}>{ showHint ? "Hide hint" : "Show hint"}</button><br />
                     <br />
                     <select 
                         value={questionType}
@@ -426,12 +404,12 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                             setQuestionType(Number(event.target.value))
                     }}>
                         
-                        <option value={0}>SingleChoice</option>
-                        <option value={1}>MultipleChoice</option>
-                        <option value={2}>TrueFalse</option>
+                        <option value={0}>Single choice</option>
+                        <option value={1}>Multiple choice</option>
+                        <option value={2}>True or false</option>
                         <option value={3}>Ordering</option>
                     </select>
-                    <br /><label htmlFor="questionText">Текст вопроса:</label><br />
+                    <br /><label htmlFor="questionText">Question text:</label><br />
 
                     <input
                         id="questionText"
@@ -442,7 +420,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                     <br /><br />
 
-                    <label htmlFor="questionPoints">Баллы:</label><br />
+                    <label htmlFor="questionPoints">Points:</label><br />
 
                     <input
                         id="questionPoints"
@@ -453,7 +431,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                     <br /><br />
 
-                    <label htmlFor="questionTime">Время:</label><br />
+                    <label htmlFor="questionTime">Time limit (seconds):</label><br />
 
                     <input
                         id="questionTime"
@@ -464,13 +442,13 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                     <br /><br />
 
-                    <h3>Варианты ответа</h3>
+                    <h3>Answer options</h3>
 
                     {questionType === 0 && (
                         <div>
                             <input
                                 type="text"
-                                placeholder="Ответ 1"
+                                placeholder="Answer 1"
                                 value={option1}
                                 onChange={(event) => setOption1(event.target.value)}
                             />
@@ -486,7 +464,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                             <input
                                 type="text"
-                                placeholder="Ответ 2"
+                                placeholder="Answer 2"
                                 value={option2}
                                 onChange={(event) => setOption2(event.target.value)}
                             />
@@ -502,7 +480,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                             <input
                                 type="text"
-                                placeholder="Ответ 3"
+                                placeholder="Answer 3"
                                 value={option3}
                                 onChange={(event) => setOption3(event.target.value)}
                             />
@@ -518,7 +496,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                             <input
                                 type="text"
-                                placeholder="Ответ 4"
+                                placeholder="Answer 4"
                                 value={option4}
                                 onChange={(event) => setOption4(event.target.value)}
                             />
@@ -539,7 +517,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                         <div>
                             <input
                                 type="text"
-                                placeholder="Ответ 1"
+                                placeholder="Answer 1"
                                 value={option1}
                                 onChange={(event) => setOption1(event.target.value)}
                             />
@@ -555,7 +533,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                             <input
                                 type="text"
-                                placeholder="Ответ 2"
+                                placeholder="Answer 2"
                                 value={option2}
                                 onChange={(event) => setOption2(event.target.value)}
                             />
@@ -571,7 +549,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                             <input
                                 type="text"
-                                placeholder="Ответ 3"
+                                placeholder="Answer 3"
                                 value={option3}
                                 onChange={(event) => setOption3(event.target.value)}
                             />
@@ -587,7 +565,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
                             <input
                                 type="text"
-                                placeholder="Ответ 4"
+                                placeholder="Answer 4"
                                 value={option4}
                                 onChange={(event) => setOption4(event.target.value)}
                             />
@@ -612,7 +590,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                                 checked={correctOption === 0}
                                 onChange={() => setCorrectOption(0)}
                             /> 
-                            <label htmlFor="trueOption">Правда</label> <br />
+                            <label htmlFor="trueOption">True</label> <br />
                             <input 
                                 id="falseOption"
                                 type="radio"
@@ -620,7 +598,7 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
                                 checked={correctOption === 1}
                                 onChange={() => setCorrectOption(1)}
                             /> 
-                            <label htmlFor="falseOption">Ложь</label>
+                            <label htmlFor="falseOption">False</label>
                        </div> 
                     )}
 
@@ -668,14 +646,14 @@ function QuizDetailsPage({ accessToken }: QuizDetailsPageProps) {
 
 
                     <button type="submit">
-                        Добавить вопрос
+                        Add question
                     </button>
                 </form>
             )}
 
 
             {questions.length === 0 && (
-                <p>Вопросов пока нет.</p>
+                <p>No questions yet.</p>
             )}
 
             {questions.map((question) => (
