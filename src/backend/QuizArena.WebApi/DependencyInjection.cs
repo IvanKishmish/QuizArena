@@ -76,9 +76,12 @@ public static class DependencyInjection
                 limiterOptions.QueueLimit = 0;
             });
 
+            var joinRoomPermitLimit = configuration.GetValue<int?>("RateLimiting:JoinRoomPermitLimit") ?? 20;
+            var globalIpPermitLimit = configuration.GetValue<int?>("RateLimiting:GlobalIpPermitLimit") ?? 300;
+
             options.AddFixedWindowLimiter("join-room", limiterOptions =>
             {
-                limiterOptions.PermitLimit = 20;
+                limiterOptions.PermitLimit = joinRoomPermitLimit;
                 limiterOptions.Window = TimeSpan.FromMinutes(1);
                 limiterOptions.QueueLimit = 0;
             });
@@ -88,7 +91,7 @@ public static class DependencyInjection
                     httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 300,
+                        PermitLimit = globalIpPermitLimit,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0
                     }));

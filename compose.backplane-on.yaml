@@ -1,0 +1,10 @@
+services:
+  webapi1:
+    environment:
+      SignalR__UseRedisBackplane: "true"
+  webapi2:
+    environment:
+      SignalR__UseRedisBackplane: "true"
+  webapi3:
+    environment:
+      SignalR__UseRedisBackplane: "true"

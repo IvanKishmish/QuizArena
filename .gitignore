@@ -57,5 +57,4 @@ desktop.ini
 
 *.csv
 
-research/
-benchmarks/
+BenchmarkDotNet.Artifacts/
