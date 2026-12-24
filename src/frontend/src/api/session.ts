@@ -40,7 +40,7 @@ export function createSession(accessToken: string, onEnd: () => void) {
             refreshing ??= renew().finally(() => { refreshing = null; });
             await refreshing;
         }
-        if (!current || options.signal?.aborted) return response;
+        if (!current || options.signal?.aborted || (signingOut && !isLogout)) return response;
 
         const retry = current;
         const result = await send(retry.token);

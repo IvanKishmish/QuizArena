@@ -72,3 +72,47 @@ test("logout authorizes the POST and ignores a late 401", async t => {
     assert.equal(fetch.mock.callCount(), 2);
     assert.equal(end.mock.callCount(), 1);
 });
+
+test("signing out during refresh waits for rotation and cancels pending retries", async t => {
+    const started = Promise.withResolvers();
+    const rotated = Promise.withResolvers();
+    const calls = [];
+    const end = t.mock.fn();
+    t.mock.method(globalThis, "fetch", async (path, options) => {
+        calls.push(path);
+        if (path.endsWith("/refresh")) {
+            started.resolve();
+            return rotated.promise;
+        }
+        if (path.endsWith("/logout")) {
+            assert.equal(options.headers.get("Authorization"), "Bearer new");
+            return reply(204);
+        }
+        return reply(401);
+    });
+    const session = createSession("old", end);
+    const save = session.request("/quiz", { method: "PUT" });
+    await started.promise;
+    const logout = session.logout();
+    rotated.resolve(refresh());
+    await Promise.all([save, logout]);
+    assert.deepEqual(calls, ["/quiz", "/api/Auth/refresh", "/api/Auth/logout"]);
+    assert.equal(end.mock.callCount(), 1);
+});
+
+test("late 401 from an older token reuses the already renewed access token", async t => {
+    const slow = Promise.withResolvers();
+    const calls = [];
+    t.mock.method(globalThis, "fetch", async (path, options) => {
+        calls.push(path);
+        if (path.endsWith("/refresh")) return refresh();
+        if (options.headers.get("Authorization") === "Bearer new") return reply(200);
+        return path === "/slow" ? slow.promise : reply(401);
+    });
+    const session = createSession("old", () => assert.fail());
+    const pending = session.request("/slow");
+    assert.equal((await session.request("/fast")).status, 200);
+    slow.resolve(reply(401));
+    assert.equal((await pending).status, 200);
+    assert.deepEqual(calls, ["/slow", "/fast", "/api/Auth/refresh", "/fast", "/slow"]);
+});
